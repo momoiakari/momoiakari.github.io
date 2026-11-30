@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>売上ノート</title>
+<meta name="theme-color" content="#cfa9e5">
+<meta name="apple-mobile-web-app-title" content="売上ノート">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<style>
+/* layout: 白地に1画面ずつ。下タブ4つ。テーマ色は見出しと選択中、ボタンはグレー */
+:root{--bg:#ffffff;--fg:#26242b;--sub:#66636e;--line:#e6e5ea;--btn:#ececef;--btn-on:#d9d8de;--theme:#cfa9e5;--tint:#f5edfa;--deep:#8b52b0;--danger:#a8283c;
+--font:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}
+.app{max-width:460px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(88px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:var(--btn);border-radius:10px;padding:10px 14px;font-weight:600;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{background:var(--btn-on)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+h1{margin:0;font-size:17px;padding:12px 0 10px;border-bottom:4px solid var(--theme)}
+h2{margin:0;font-size:14px}
+main{display:flex;flex-direction:column;gap:14px}
+.notice{margin:0;padding:8px 12px;background:var(--tint);border-radius:10px;font-size:13px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper>button{width:44px;height:40px;padding:0;font-size:20px;flex:none}
+.stepper .mid{flex:1;min-width:0;text-align:center;font-weight:700;font-size:17px}
+.stepper .mid input{border:0;background:none;font-weight:700;text-align:center;max-width:100%}
+.stepper small{display:block;font-size:12px;color:var(--sub);font-weight:400}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button[aria-pressed="true"],.sw button[aria-pressed="true"]{background:var(--theme)}
+.rows{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.row small{display:block;font-size:12px;color:var(--sub);font-weight:400}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.box{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)}
+.box:focus-within{border-color:var(--deep)}
+.box input{border:0;outline:0;background:none;padding:9px 0;font-size:18px;width:100%;min-width:0;text-align:right}
+.box span{font-size:13px;color:var(--sub);flex:none}
+.pt{width:150px;flex:none}
+.field{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:16px}
+.label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats{margin:0;border-top:3px solid var(--theme)}
+.stats div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.stats dt{color:var(--sub);font-size:13px}.stats dd{margin:0;font-weight:700;font-size:20px;text-align:right;overflow-wrap:anywhere}
+.save{width:100%;padding:14px;font-size:16px;background:var(--btn-on)}
+.del{color:var(--danger)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.cal>*{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.cal .w{font-size:11px;text-align:center;background:var(--tint);padding:3px 0;font-weight:700}
+.cal button{height:58px;border-radius:0;background:var(--bg);padding:3px 0;display:flex;flex-direction:column;align-items:center;font-weight:400;font-size:12px}
+.cal button:active{background:var(--btn)}
+.cal button.today span{background:var(--theme);border-radius:99px;padding:0 6px;font-weight:700}
+.cal b{margin-top:6px;font-size:11px;letter-spacing:-.03em;white-space:nowrap}
+.cal b.long{font-size:9px}
+.pie{display:block;width:220px;max-width:100%;margin:0 auto}
+.bars{display:block;width:100%;height:auto}
+.bars text{font-size:11px;fill:var(--sub);font-family:var(--font)}
+.bars rect.hit{fill:transparent;cursor:pointer}
+.empty{text-align:center;color:var(--sub);margin:24px 0}
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw button{width:40px;height:40px;padding:0;display:grid;place-items:center}
+.sw i{width:20px;height:20px;border-radius:50%}
+.check{display:flex;align-items:center;gap:8px;font-weight:600}
+.check input{width:20px;height:20px;accent-color:var(--deep)}
+.hint{margin:0;font-size:12px;color:var(--sub)}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.actions{display:flex;gap:8px}.actions>*{flex:1}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:6px max(12px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));z-index:5}
+nav div{max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav button{padding:10px 0;font-size:12px}
+nav button[aria-current="page"]{background:var(--theme)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--fg);color:#fff;border-radius:99px;padding:8px 18px;font-size:13px;width:max-content;max-width:90vw;z-index:20}
+</style>
+<div class="app">
+  <h1 id="title">入力</h1>
+  <p class="notice" id="notice" role="status" hidden></p>
+  <main id="view"></main>
+</div>
+<nav aria-label="画面の切り替え"><div id="tabs"></div></nav>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>iso(new Date());
+const num=n=>n.toLocaleString('ja-JP'), yen=n=>'¥'+num(n), pt=n=>num(n)+' pt';
+const hm=m=>Math.floor(m/60)+'時間'+pad(m%60)+'分';
+const WD=['日','月','火','水','木','金','土'];
+const COLORS=['#a56cc9','#1f9e89','#e07b24','#3b78d8','#d6497a','#8f8a00','#7a5cd6','#c2543a'];
+const KEY='uriage-note-v1', LAST=KEY+'-backup-at';
+const TABS=[['input','入力'],['cal','カレンダー'],['sum','集計'],['set','設定']];
+
+let data={sites:[],days:{}}, ready=false;
+let tab='input', date=today(), month=today().slice(0,7), year=Number(today().slice(0,4)), mode='month';
+let drafts={}, editing=null, confirmDel='', pending=null, barSel=null, csvYear='all', downloads=null;
+
+/* ---------- 計算 ---------- */
+// 手取り = ポイント × 還元率。還元率は小数第2位まで。整数で計算して1円未満を切り捨て
+const take=(points,rate)=>Number(BigInt(points)*BigInt(Math.round(rate*100))/10000n);
+const siteOf=id=>data.sites.find(s=>s.id===id)||{name:'(不明)',color:'#888888',rate:0};
+const datesIn=prefix=>Object.keys(data.days).filter(k=>k.startsWith(prefix)).sort();
+function monthSum(ym){
+  const groups={},sites={};let points=0,min=0,timedTake=0;
+  datesIn(ym).forEach(k=>{
+    const d=data.days[k];
+    d.entries.forEach(e=>{const g=e.site+'|'+e.rate;(groups[g]||(groups[g]={site:e.site,rate:e.rate,points:0})).points+=e.points;points+=e.points});
+    if(d.min>0){min+=d.min;timedTake+=d.entries.reduce((n,e)=>n+take(e.points,e.rate),0)}
+  });
+  let net=0;
+  Object.values(groups).forEach(g=>{const t=take(g.points,g.rate);net+=t;const s=sites[g.site]||(sites[g.site]={id:g.site,points:0,net:0});s.points+=g.points;s.net+=t});
+  return{points,net,min,timedTake,sites:Object.values(sites).sort((a,b)=>b.net-a.net||b.points-a.points)};
+}
+const hourly=(t,m)=>m>0?yen(Math.floor(t*60/m)):'—';
+
+/* ---------- 保存 ---------- */
+function validate(d){
+  const str=v=>typeof v==='string', int=v=>Number.isSafeInteger(v)&&v>=0;
+  const rate=v=>typeof v==='number'&&v>=0&&v<=100;
+  if(!d||!Array.isArray(d.sites)||!d.days||typeof d.days!=='object')throw 0;
+  if(!d.sites.every(s=>s&&str(s.id)&&str(s.name)&&rate(s.rate)&&COLORS.includes(s.color)&&typeof s.active==='boolean'))throw 0;
+  const ids=new Set(d.sites.map(s=>s.id));
+  Object.entries(d.days).forEach(([k,v])=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!v||!Array.isArray(v.entries)||!str(v.memo)||!(v.min===null||(int(v.min)&&v.min<=1440)))throw 0;
+    if(!v.entries.every(e=>e&&ids.has(e.site)&&int(e.points)&&rate(e.rate)))throw 0;
+  });
+  return{sites:d.sites,days:d.days};
+}
+function commit(next){
+  if(!ready)return false;
+  try{localStorage.setItem(KEY,JSON.stringify(next))}
+  catch(e){notice('保存できませんでした。ブラウザの設定や空き容量を確認してください。');return false}
+  data=next;notice('');return true;
+}
+function load(){
+  try{
+    localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test');
+    const raw=localStorage.getItem(KEY);
+    if(raw)data=validate(JSON.parse(raw));
+    ready=true;
+  }catch(e){ready=false;notice('保存データを読み込めません。上書きを防ぐため、記録を停止しています。プライベートモードの場合は解除してください。')}
+}
+const copy=()=>JSON.parse(JSON.stringify(data));
+
+/* ---------- 入力の下書き ---------- */
+function draft(){
+  if(drafts[date])return drafts[date];
+  const d=data.days[date],o={pts:{},h:'',m:'',memo:'',dirty:false};
+  if(d){d.entries.forEach(e=>o.pts[e.site]=String(e.points));if(d.min!==null){o.h=String(Math.floor(d.min/60));o.m=String(d.min%60)}o.memo=d.memo}
+  return drafts[date]=o;
+}
+const rateFor=id=>{const e=data.days[date]?.entries.find(x=>x.site===id);return e?e.rate:siteOf(id).rate};
+const minutes=d=>d.h===''&&d.m===''?null:Number(d.h||0)*60+Number(d.m||0);
+function preview(){
+  const d=draft();let total=0,any=false;
+  document.querySelectorAll('[data-pt]').forEach(el=>{
+    const id=el.dataset.pt,v=d.pts[id];const out=document.getElementById('net-'+id);
+    if(v!==undefined&&v!==''){const t=take(Number(v),rateFor(id));total+=t;any=true;out.textContent='手取り '+yen(t)}else out.textContent='手取り —';
+  });
+  const m=minutes(d);
+  $('#d-net').textContent=any?yen(total):'—';
+  $('#d-hour').textContent=any&&m>0?hourly(total,m):'—';
+  $('#dirty').hidden=!d.dirty;
+}
+function saveDay(){
+  const d=draft();
+  if(Number(d.m||0)>59)return toast('分は0〜59で入れてください');
+  const min=minutes(d);
+  if(min>1440)return toast('稼働時間は24時間までです');
+  const entries=Object.entries(d.pts).filter(([,v])=>v!==''&&Number(v)>0).map(([site,v])=>({site,points:Number(v),rate:rateFor(site)}));
+  const memo=d.memo.trim();
+  if(!entries.length&&!min&&!memo)return toast(data.days[date]?'空にする場合は削除してください':'ポイントか稼働時間を入れてください');
+  const next=copy(),had=!!next.days[date];next.days[date]={entries,min,memo};
+  if(commit(next)){delete drafts[date];toast(had?'書き換えました':'記録しました')}
+}
+
+/* ---------- 画面 ---------- */
+function notice(t){$('#notice').textContent=t;$('#notice').hidden=!t}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2000)}
+const stepper=(act,mid,label)=>`<div class="stepper"><button data-act="${act}" data-v="-1" aria-label="前の${label}">‹</button><div class="mid">${mid}</div><button data-act="${act}" data-v="1" aria-label="次の${label}">›</button></div>`;
+const monthTitle=()=>{const[y,m]=month.split('-').map(Number);return y+'年'+m+'月'};
+const stats=a=>`<dl class="stats">${a.map(([k,v,id])=>`<div><dt>${k}</dt><dd${id?` id="${id}"`:''}>${v}</dd></div>`).join('')}</dl>`;
+
+const views={
+input(){
+  const d=draft(),saved=data.days[date];
+  const sites=data.sites.filter(s=>s.active||d.pts[s.id]!==undefined);
+  const head=stepper('date',`<input type="date" id="date" value="${date}" aria-label="金額が確定した日"><small>${WD[parse(date).getDay()]}曜日${date===today()?'・今日':''}${saved?'・記録済み':''}</small>`,'日');
+  const list=sites.length?`<div class="rows">${sites.map(s=>`<div class="row"><i class="dot" style="background:${s.color}"></i><div class="name">${esc(s.name)}<small id="net-${esc(s.id)}"></small></div><label class="box pt"><input data-pt="${esc(s.id)}" id="pt-${esc(s.id)}" inputmode="numeric" autocomplete="off" aria-label="${esc(s.name)}のポイント" placeholder="0" value="${d.pts[s.id]?num(Number(d.pts[s.id])):''}"><span>pt</span></label></div>`).join('')}</div>`
+    :`<p class="empty">はじめに、設定でサイトを登録してください。</p><button data-act="newsite">サイトを追加する</button>`;
+  return `${head}${list}
+  <div class="label">稼働時間（全サイトの合計）<div class="two"><label class="box"><input id="h" inputmode="numeric" aria-label="時間" placeholder="0" value="${esc(d.h)}"><span>時間</span></label><label class="box"><input id="m" inputmode="numeric" aria-label="分" placeholder="0" value="${esc(d.m)}"><span>分</span></label></div></div>
+  <label class="label">メモ<input id="memo" class="field" maxlength="100" placeholder="なくてもOK" value="${esc(d.memo)}"></label>
+  ${stats([['この日の手取り見込み','—','d-net'],['時給換算','—','d-hour']])}
+  <p class="hint" id="dirty" hidden>まだ保存していない変更があります。</p>
+  <button class="save" data-act="save" ${ready?'':'disabled'}>${saved?'書き換える':'記録する'}</button>
+  ${saved?`<button class="del" data-act="delday">${confirmDel===date?'もう一度押すと削除します':'この日の記録を削除'}</button>`:''}`;
+},
+cal(){
+  const[y,m]=month.split('-').map(Number),first=new Date(y,m-1,1).getDay(),last=new Date(y,m,0).getDate();
+  const blanks=n=>'<span></span>'.repeat(n);
+  let c=WD.map(w=>`<span class="w">${w}</span>`).join('')+blanks(first);
+  for(let i=1;i<=last;i++){
+    const k=month+'-'+pad(i),p=data.days[k]?.entries.reduce((n,e)=>n+e.points,0)||0;
+    c+=`<button class="${k===today()?'today':''}" data-act="open" data-v="${k}" aria-label="${m}月${i}日 ${p}ポイント"><span>${i}</span>${p?`<b class="${p>=1000000?'long':''}">${num(p)}</b>`:''}</button>`;
+  }
+  c+=blanks((7-(first+last)%7)%7);
+  const s=monthSum(month);
+  return `${stepper('month',monthTitle(),'月')}<div class="cal">${c}</div>
+  ${stats([['総ポイント',pt(s.points)],['手取り見込み',yen(s.net)],['総稼働時間',hm(s.min)],['平均時給',hourly(s.timedTake,s.min)]])}`;
+},
+sum(){
+  const seg=`<div class="seg">${[['month','月'],['year','年']].map(([k,l])=>`<button data-act="mode" data-v="${k}" aria-pressed="${mode===k}">${l}</button>`).join('')}</div>`;
+  if(mode==='month'){
+    const s=monthSum(month),list=s.sites.filter(x=>x.net>0||x.points>0);
+    const parts=list.filter(x=>x.net>0);let acc=0;
+    const point=v=>{const r=v/s.net*2*Math.PI;return (50+50*Math.sin(r)).toFixed(3)+' '+(50-50*Math.cos(r)).toFixed(3)};
+    const slices=parts.map(x=>{const site=siteOf(x.id),from=acc;acc+=x.net;const title=`<title>${esc(site.name)} ${yen(x.net)}</title>`;
+      if(parts.length===1)return `<circle cx="50" cy="50" r="50" fill="${site.color}">${title}</circle>`;
+      return `<path d="M50 50L${point(from)}A50 50 0 ${x.net*2>s.net?1:0} 1 ${point(acc)}Z" fill="${site.color}" stroke="#fff" stroke-width="1" stroke-linejoin="round">${title}</path>`}).join('');
+    return `${seg}${stepper('month',monthTitle(),'月')}${s.net?`<svg class="pie" viewBox="0 0 100 100" role="img" aria-label="サイト別の手取り見込みの円グラフ">${slices}</svg>`:'<p class="empty">この月の手取り見込みはまだありません。</p>'}
+    ${list.length?`<div class="rows">${list.map(x=>{const site=siteOf(x.id);return `<div class="row"><i class="dot" style="background:${site.color}"></i><div class="name">${esc(site.name)}<small>${pt(x.points)}</small></div><div style="text-align:right"><b>${yen(x.net)}</b><small>${s.net?Math.round(x.net/s.net*100):0}%</small></div></div>`}).join('')}</div>${stats([['手取り見込みの合計',yen(s.net)]])}`:''}`;
+  }
+  const sums=Array.from({length:12},(_,i)=>monthSum(year+'-'+pad(i+1))),ms=sums.map(x=>x.net),max=Math.max(...ms);
+  const netOf=(i,id)=>sums[i].sites.find(x=>x.id===id)?.net||0;
+  // 積む順と色はサイトの登録順で固定
+  const used=data.sites.map(site=>({site,total:ms.reduce((n,_,i)=>n+netOf(i,site.id),0)})).filter(x=>x.total>0);
+  const legend=(list,label)=>`<div class="rows" aria-label="${label}">${list.map(x=>`<div class="row"><i class="dot" style="background:${x.site.color}"></i><div class="name">${esc(x.site.name)}</div><b>${yen(x.total)}</b></div>`).join('')}</div>`;
+  const step=max?(()=>{const p=10**Math.floor(Math.log10(max));return[1,2,5,10].map(x=>x*p).find(x=>x>=max)})():0;
+  const short=v=>v>=10000?num(v/10000)+'万':num(v);
+  const H=150,base=170,W=330,x0=40,cw=(W-x0)/12;
+  const grid=step?[0,.5,1].map(f=>`<line x1="${x0}" x2="${W}" y1="${base-H*f}" y2="${base-H*f}" stroke="#e6e5ea"/><text x="${x0-4}" y="${base-H*f+4}" text-anchor="end">${short(step*f)}</text>`).join(''):'';
+  const bars=ms.map((v,i)=>{const x=x0+i*cw+4,w=cw-8,parts=used.filter(u=>netOf(i,u.site.id)>0);let y=base;
+    const stack=parts.map((u,j)=>{const h=netOf(i,u.site.id)/step*H,top=y-h,gap=j<parts.length-1?Math.min(2,h/2):0,r=j===parts.length-1?Math.min(4,h):0,t=top+gap;const bottom=y;y=top;
+      return `<path d="M${x} ${bottom}V${t+r}Q${x} ${t} ${x+r} ${t}H${x+w-r}Q${x+w} ${t} ${x+w} ${t+r}V${bottom}Z" fill="${u.site.color}" opacity="${barSel===null||barSel===i?1:.35}"/>`}).join('');
+    return stack+`<text x="${x+w/2}" y="${base+15}" text-anchor="middle"${barSel===i?' style="fill:var(--fg);font-weight:700"':''}>${i+1}</text><rect class="hit" x="${x0+i*cw}" y="0" width="${cw}" height="${base+20}" data-act="bar" data-v="${i}"><title>${i+1}月 ${yen(v)}</title></rect>`}).join('');
+  const picked=barSel===null?'':`<div><h2>${barSel+1}月の内訳　${yen(ms[barSel])}</h2>${legend(used.map(u=>({site:u.site,total:netOf(barSel,u.site.id)})).filter(x=>x.total>0),'選んだ月の内訳')}</div>`;
+  return `${seg}${stepper('year',year+'年','年')}${max?`<div><h2>月ごとの手取り見込み（円）</h2><svg class="bars" viewBox="0 0 ${W} 190" role="img" aria-label="月ごとの手取り見込みの棒グラフ">${grid}${bars}</svg><p class="hint" style="text-align:center">${barSel===null?'棒をタップするとその月の内訳が出ます':'同じ棒をもう一度タップすると戻ります'}</p></div>${picked}<div><h2>サイト別の年間合計</h2>${legend(used,'サイト別の年間合計')}</div><h2>月ごとの合計</h2>`:'<p class="empty">この年の記録はまだありません。</p>'}
+  <div class="rows">${ms.map((v,i)=>`<div class="row" style="padding:6px 0"><div class="name">${i+1}月</div><b>${yen(v)}</b></div>`).join('')}</div>${stats([['年の手取り見込み',yen(ms.reduce((a,b)=>a+b,0))]])}`;
+},
+set(){
+  const dis=ready?'':'disabled';
+  const form=editing?(()=>{const e=editing,used=e.id&&Object.values(data.days).some(d=>d.entries.some(x=>x.site===e.id));
+    return `<div class="card"><h2>${e.id?'サイトを編集':'サイトを追加'}</h2>
+    <label class="label">サイト名<input id="s-name" class="field" maxlength="20" value="${esc(e.name)}"></label>
+    <label class="label">還元率<span class="box"><input id="s-rate" inputmode="decimal" value="${esc(e.rate)}" placeholder="50"><span>%</span></span></label>
+    <p class="hint" id="s-ex"></p>
+    <div class="label">色<div class="sw">${COLORS.map((c,i)=>`<button data-act="color" data-v="${c}" aria-label="色${i+1}" aria-pressed="${e.color===c}"><i style="background:${c}"></i></button>`).join('')}</div></div>
+    <label class="check"><input type="checkbox" id="s-active" ${e.active?'checked':''}>利用中</label>
+    ${e.id?'<p class="hint">還元率を変えても、記録済みの分は変わりません。</p>':''}
+    <div class="actions"><button data-act="cancel">やめる</button><button class="save" data-act="savesite" ${dis}>保存する</button></div>
+    ${e.id&&!used?`<button class="del" data-act="delsite">${confirmDel==='site'?'もう一度押すと削除します':'このサイトを削除'}</button>`:''}</div>`})():'';
+  let last=null;try{last=localStorage.getItem(LAST)}catch(e){}
+  const years=[...new Set(Object.keys(data.days).map(k=>k.slice(0,4)))].sort().reverse();
+  return `<h2>サイト</h2>${form||`${data.sites.length?`<div class="rows">${data.sites.map(s=>`<div class="row"><i class="dot" style="background:${s.color}"></i><div class="name">${esc(s.name)}<small>還元率 ${s.rate}%・${s.active?'利用中':'停止中'}</small></div><button data-act="editsite" data-v="${esc(s.id)}">編集</button></div>`).join('')}</div>`:'<p class="hint">まだ登録がありません。</p>'}<button data-act="newsite" ${dis}>＋ サイトを追加</button>`}
+  <div class="card"><h2>CSV書き出し</h2><select id="csvyear" class="field" aria-label="書き出す期間"><option value="all">すべての期間</option>${years.map(y=>`<option value="${y}" ${csvYear===y?'selected':''}>${y}年</option>`).join('')}</select><p class="hint">手取り見込みは1行ごとに切り捨てるため、月の合計と数円ずれることがあります。</p><button data-act="csv" ${dis}>CSVを書き出す</button></div>
+  <div class="card"><h2>バックアップと復元</h2><p class="hint">記録はこの端末のブラウザに保存されます。ブラウザのデータを消すと記録も消えるので、定期的に書き出してください。</p><p class="hint">前回の書き出し：${last?esc(last):'まだありません'}</p><button data-act="backup" ${dis}>バックアップを書き出す</button>
+  <label class="label">ファイルから復元<input type="file" id="file" class="field" accept=".json,application/json" ${dis}></label>
+  ${pending?`<p class="hint">今の記録と設定をすべて、ファイルの内容（${Object.keys(pending.days).length}日分・サイト${pending.sites.length}件）に置きかえます。</p><div class="actions"><button data-act="nofile">やめる</button><button class="del" data-act="restore">置きかえる</button></div>`:''}</div>`;
+}};
+
+function example(){const el=$('#s-ex');if(!el)return;const r=Number(editing.rate);el.textContent=editing.rate!==''&&r>=0&&r<=100?`計算例：10,000 pt → ${yen(take(10000,r))}`:'計算例：還元率を0〜100で入れてください'}
+function render(){
+  $('#title').textContent=TABS.find(t=>t[0]===tab)[1];
+  $('#view').innerHTML=views[tab]();
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-act="tab" data-v="${k}" ${tab===k?'aria-current="page"':''}>${l}</button>`).join('');
+  if(tab==='input')preview();
+  if(tab==='set')example();
+}
+
+/* ---------- ファイル ---------- */
+async function saveFile(filename,text){
+  try{
+    if(window.claude?.use){if(!downloads){toast('この画面では書き出せません');return false}await downloads.save({filename,data:text})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:filename.endsWith('.csv')?'text/csv':'application/json'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+    return true;
+  }catch(e){toast(e.code==='declined'?'書き出しをやめました':'書き出せませんでした');return false}
+}
+function csvText(){
+  const q=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+  const rows=[['日付','サイト','ポイント','還元率(%)','手取り見込み','稼働時間(分・1日の合計)','メモ']];
+  datesIn(csvYear==='all'?'':csvYear).forEach(k=>{const d=data.days[k],es=d.entries.length?d.entries:[null];
+    es.forEach((e,i)=>rows.push([k,e?siteOf(e.site).name:'',e?e.points:'',e?e.rate:'',e?take(e.points,e.rate):'',i===0&&d.min!==null?d.min:'',i===0?d.memo:'']))});
+  return rows.length>1?'﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'):null;
+}
+
+/* ---------- 操作 ---------- */
+const newSite=()=>({id:'',name:'',rate:'',color:COLORS.find(c=>!data.sites.some(s=>s.color===c))||COLORS[0],active:true});
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-act]');if(!b)return;
+  const{act,v}=b.dataset;
+  if(act!=='delday'&&act!=='delsite')confirmDel='';
+  if(act==='tab'){tab=v;editing=null;pending=null;window.scrollTo(0,0)}
+  else if(act==='date'){const d=parse(date);d.setDate(d.getDate()+Number(v));date=iso(d)}
+  else if(act==='save')saveDay();
+  else if(act==='delday'){if(confirmDel!==date)confirmDel=date;else{const n=copy();delete n.days[date];if(commit(n)){delete drafts[date];toast('削除しました')}confirmDel=''}}
+  else if(act==='month'){const[y,m]=month.split('-').map(Number);month=iso(new Date(y,m-1+Number(v),1)).slice(0,7)}
+  else if(act==='year'){year+=Number(v);barSel=null}
+  else if(act==='open'){date=v;tab='input';window.scrollTo(0,0)}
+  else if(act==='mode'){mode=v;barSel=null}
+  else if(act==='bar')barSel=barSel===Number(v)?null:Number(v);
+  else if(act==='newsite'){tab='set';editing=newSite()}
+  else if(act==='editsite'){const s=siteOf(v);editing={...s,rate:String(s.rate)}}
+  else if(act==='cancel')editing=null;
+  else if(act==='color')editing.color=v;
+  else if(act==='savesite'){
+    const name=editing.name.trim(),r=Number(editing.rate);
+    if(!name)return toast('サイト名を入れてください');
+    if(!/^\d{1,3}(\.\d{1,2})?$/.test(editing.rate)||r>100)return toast('還元率は0〜100（小数は2桁まで）です');
+    const n=copy(),s={id:editing.id||'s'+Date.now().toString(36),name,rate:r,color:editing.color,active:editing.active};
+    const i=n.sites.findIndex(x=>x.id===s.id);if(i<0)n.sites.push(s);else n.sites[i]=s;
+    if(commit(n)){editing=null;toast('保存しました')}
+  }
+  else if(act==='delsite'){if(confirmDel!=='site')confirmDel='site';else{const n=copy();n.sites=n.sites.filter(s=>s.id!==editing.id);if(commit(n)){Object.values(drafts).forEach(d=>delete d.pts[editing.id]);editing=null;toast('削除しました')}confirmDel=''}}
+  else if(act==='csv'){const t=csvText();if(!t)return toast('書き出す記録がありません');if(await saveFile('uriage-'+(csvYear==='all'?'all':csvYear)+'.csv',t))toast('CSVを書き出しました')}
+  else if(act==='backup'){if(await saveFile('uriage-note-'+today()+'.json',JSON.stringify({app:'uriage-note',...data}))){try{localStorage.setItem(LAST,today())}catch(e){}toast('バックアップを書き出しました')}}
+  else if(act==='nofile')pending=null;
+  else if(act==='restore'){if(pending&&commit(pending)){pending=null;drafts={};editing=null;toast('復元しました')}}
+  render();
+});
+const digits=(s,n)=>s.normalize('NFKC').replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,n);
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(tab==='input'){
+    const d=draft();
+    if(t.dataset.pt){const v=digits(t.value,9);d.pts[t.dataset.pt]=v;t.value=v?num(Number(v)):''}
+    else if(t.id==='h'||t.id==='m'){d[t.id]=digits(t.value,2);t.value=d[t.id]}
+    else if(t.id==='memo')d.memo=t.value;
+    else return;
+    d.dirty=true;preview();
+  }else if(editing){
+    if(t.id==='s-name')editing.name=t.value;
+    if(t.id==='s-rate'){editing.rate=t.value.normalize('NFKC').replace(/[^\d.]/g,'');t.value=editing.rate;example()}
+    if(t.id==='s-active')editing.active=t.checked;
+  }
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.id==='date'&&t.value){date=t.value;render()}
+  if(t.id==='csvyear')csvYear=t.value;
+  if(t.id==='file'&&t.files[0]){
+    try{const j=JSON.parse(await t.files[0].text());if(j.app!=='uriage-note')throw 0;pending=validate({sites:j.sites,days:j.days})}
+    catch(x){pending=null;toast('このアプリのバックアップではありません')}
+    render();
+  }
+});
+window.addEventListener('storage',e=>{if(e.key===KEY){load();drafts={};render()}});
+load();render();
+window.claude?.use?.('downloads').then(d=>{downloads=d});
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
